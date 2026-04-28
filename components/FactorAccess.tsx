@@ -1,25 +1,24 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { 
   Building2, 
   ShoppingBag, 
   Microscope, 
   Phone, 
   Globe, 
-  ExternalLink, 
   ShieldCheck, 
   ChevronRight, 
-  Info,
   Navigation,
   CheckCircle2,
-  AlertCircle,
   Truck,
   Heart,
   FileText,
   MapPin,
   RefreshCcw,
   Stethoscope,
-  Plus
+  AlertTriangle,
+  Package,
+  Pill
 } from 'lucide-react';
 import { Medication, User } from '../types';
 
@@ -32,6 +31,21 @@ const FactorAccess: React.FC<Props> = ({ user, meds }) => {
   const [activeChannel, setActiveChannel] = useState<'govt' | 'private' | 'research'>('govt');
   const [detectedCity, setDetectedCity] = useState<string | null>(null);
   const [isDetecting, setIsDetecting] = useState(false);
+
+  const supplySnapshot = useMemo(() => {
+    const factorMeds = meds.filter((med) => med.type.toLowerCase().includes('factor'));
+    const lowStockMeds = factorMeds.filter((med) => med.stockRemaining <= 2);
+
+    const totalStock = factorMeds.reduce((sum, med) => sum + med.stockRemaining, 0);
+    const preferredChannel = lowStockMeds.length > 0 ? 'govt' : 'private';
+
+    return {
+      factorMeds,
+      lowStockMeds,
+      totalStock,
+      preferredChannel
+    };
+  }, [meds]);
 
   useEffect(() => {
     detectLocation();
@@ -353,6 +367,42 @@ const FactorAccess: React.FC<Props> = ({ user, meds }) => {
               >
                  <RefreshCcw size={12} className={isDetecting ? 'animate-spin' : ''} /> Refresh Location
               </button>
+           </div>
+
+           <div className="bg-white p-8 rounded-[3rem] border border-slate-100 shadow-sm">
+              <div className="flex items-center justify-between mb-4">
+                <h4 className="text-xs font-black text-slate-400 uppercase tracking-widest">My Supply Snapshot</h4>
+                <span className="text-[10px] font-black uppercase tracking-widest text-slate-500">{user.name.split(' ')[0]}</span>
+              </div>
+              <div className="grid grid-cols-2 gap-4 mb-5">
+                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100">
+                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Factor meds</p>
+                  <p className="text-2xl font-black text-slate-900 flex items-center gap-2"><Pill size={18} /> {supplySnapshot.factorMeds.length}</p>
+                </div>
+                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100">
+                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Vials in stock</p>
+                  <p className="text-2xl font-black text-slate-900 flex items-center gap-2"><Package size={18} /> {supplySnapshot.totalStock}</p>
+                </div>
+              </div>
+
+              {supplySnapshot.lowStockMeds.length > 0 ? (
+                <div className="p-4 rounded-2xl bg-amber-50 border border-amber-100">
+                  <p className="text-[10px] font-black text-amber-600 uppercase tracking-widest mb-2 flex items-center gap-1.5">
+                    <AlertTriangle size={12} /> Refill Priority
+                  </p>
+                  <p className="text-sm font-semibold text-amber-700">
+                    {supplySnapshot.lowStockMeds.map((med) => med.name).join(', ')} {supplySnapshot.lowStockMeds.length === 1 ? 'is' : 'are'} running low.
+                  </p>
+                  <p className="text-xs text-amber-700/80 mt-2">
+                    Recommended channel: <span className="font-black uppercase">{supplySnapshot.preferredChannel}</span>
+                  </p>
+                </div>
+              ) : (
+                <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-100">
+                  <p className="text-[10px] font-black text-emerald-600 uppercase tracking-widest mb-2">Stock Status</p>
+                  <p className="text-sm font-semibold text-emerald-700">Your current factor inventory looks stable for now.</p>
+                </div>
+              )}
            </div>
            
            <div className="bg-blue-600 p-8 rounded-[3rem] text-white shadow-xl flex items-center gap-4">
